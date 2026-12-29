@@ -173,26 +173,17 @@ Channel:
 ${message.channel}`
             );
 
-        await message.reply({ embeds: [createSuccessEmbed("Slowmode updated successfully.")] });
+        
 
         /**
          * Moderation log
          */
-        const logEmbed =
-            createInfoEmbed(
-
-`🐢 Slowmode Disabled
-
-Moderator:
-${message.author.tag}
-
-Channel:
-${message.channel}`
-            );
+        const logEmbed = successEmbed;
 
         await logAction({
 
-            guild:
+        message,
+guild:
                 message.guild,
 
             category:
@@ -288,27 +279,15 @@ ${input}`
     /**
      * Moderation log embed
      */
-    const logEmbed =
-        createInfoEmbed(
-
-`🐢 Slowmode Updated
-
-Moderator:
-${message.author.tag}
-
-Channel:
-${message.channel}
-
-Duration:
-${input}`
-        );
+    const logEmbed = successEmbed;
 
     /**
      * Dispatch moderation log
      */
     await logAction({
 
-        guild:
+        message,
+guild:
             message.guild,
 
         category:
@@ -325,6 +304,8 @@ module.exports = {
     aliases,
 
     description,
+
+    logsAction: true,
 
     execute
 };
