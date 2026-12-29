@@ -185,8 +185,9 @@ ${lockedCount}`
          */
         await logAction({
 
-        message,
-guild:
+            message,
+
+            guild:
                 message.guild,
 
             category:
@@ -254,9 +255,7 @@ ${message.channel}`
     /**
      * Send success response
      */
-    await message.reply({
-        embeds: [createSuccessEmbed("Channel locked successfully.")]
-    });
+    
 
     /**
      * Moderation log embed
@@ -268,8 +267,9 @@ ${message.channel}`
      */
     await logAction({
 
-        message,
-guild:
+            message,
+
+            guild:
             message.guild,
 
         category:
