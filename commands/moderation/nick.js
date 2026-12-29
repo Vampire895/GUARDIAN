@@ -206,35 +206,20 @@ ${newNick}`
     /**
      * Send success response
      */
-    await message.reply({ embeds: [createSuccessEmbed("Nickname updated successfully.")] });
+    
 
     /**
      * Moderation log embed
      */
-    const logEmbed =
-        createInfoEmbed(
-
-`🏷️ Nickname Changed
-
-User:
-${target.user.tag}
-
-Moderator:
-${message.author.tag}
-
-Old Nickname:
-${oldNick}
-
-New Nickname:
-${newNick}`
-        );
+    const logEmbed = successEmbed;
 
     /**
      * Dispatch moderation log
      */
     await logAction({
 
-        guild:
+        message,
+guild:
             message.guild,
 
         category:
@@ -251,6 +236,8 @@ module.exports = {
     aliases,
 
     description,
+
+    logsAction: true,
 
     execute
 };
