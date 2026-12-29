@@ -545,29 +545,13 @@ ${reason}`
      * Send success response
      */
 
-    await message.reply({ embeds: [createSuccessEmbed("User isolated successfully.")] });
+    
 
     /**
      * Moderation log embed
      */
 
-    const logEmbed =
-        createInfoEmbed(
-
-`🔒 User Isolated
-
-User:
-${target.user.tag}
-
-Moderator:
-${message.author.tag}
-
-Duration:
-${durationInput}
-
-Reason:
-${reason}`
-        );
+    const logEmbed = successEmbed;
 
     /**
      * Dispatch moderation log
@@ -575,7 +559,8 @@ ${reason}`
 
     await logAction({
 
-        guild:
+        message,
+guild:
             message.guild,
 
         category:
@@ -592,6 +577,8 @@ module.exports = {
     aliases,
 
     description,
+
+    logsAction: true,
 
     execute
 };
