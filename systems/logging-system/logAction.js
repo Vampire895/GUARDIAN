@@ -1,11 +1,11 @@
-const { PermissionsBitField } = require("discord.js");
+const { EmbedBuilder, PermissionsBitField } = require("discord.js");
 const getLogConfig = require("./services/getLogConfig");
 
 /**
  * Send a completed action's detailed embed only to its explicitly configured
  * category destination. Action payloads are never written to the database.
  */
-async function logAction({ guild, category, embeds } = {}) {
+async function logAction({ message, guild, category, embeds } = {}) {
     try {
         if (!guild || !category || !Array.isArray(embeds) || embeds.length === 0) return;
 
@@ -35,7 +35,32 @@ async function logAction({ guild, category, embeds } = {}) {
             || !permissions.has(PermissionsBitField.Flags.SendMessages)
             || !permissions.has(PermissionsBitField.Flags.EmbedLinks)) return;
 
-        await channel.send({ embeds, allowedMentions: { parse: [] } });
+        const detailedEmbeds = message
+            ? embeds.map(embed => EmbedBuilder.from(embed).addFields(
+                {
+                    name: "Command",
+                    value: "`" + String(message.content || "").trim().split(/\s+/)[0] + "`",
+                    inline: true
+                },
+                {
+                    name: "Category",
+                    value: categoryKey,
+                    inline: true
+                },
+                {
+                    name: "Performed by",
+                    value: "<@" + message.author.id + "> (`" + message.author.tag + "`)",
+                    inline: false
+                },
+                {
+                    name: "Command channel",
+                    value: "<#" + message.channel.id + ">",
+                    inline: true
+                }
+            ))
+            : embeds;
+
+        await channel.send({ embeds: detailedEmbeds, allowedMentions: { parse: [] } });
     } catch (error) {
         console.error("[Logging System] Failed to dispatch action log:", error);
     }
