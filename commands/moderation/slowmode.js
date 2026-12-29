@@ -182,8 +182,9 @@ ${message.channel}`
 
         await logAction({
 
-        message,
-guild:
+            message,
+
+            guild:
                 message.guild,
 
             category:
@@ -271,10 +272,7 @@ ${input}`
     /**
      * Send success response
      */
-    await message.reply({
-
-        embeds: [successEmbed]
-    });
+    
 
     /**
      * Moderation log embed
@@ -286,8 +284,9 @@ ${input}`
      */
     await logAction({
 
-        message,
-guild:
+            message,
+
+            guild:
             message.guild,
 
         category:
