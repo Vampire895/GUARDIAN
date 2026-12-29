@@ -374,35 +374,20 @@ async function execute(message, args) {
     /**
      * Send success response
      */
-    await message.channel.send({ embeds: [createSuccessEmbed("Messages deleted successfully.")] });
+    
 
     /**
      * Moderation log embed
      */
-    const logEmbed =
-        createInfoEmbed(
-
-`🧹 Messages Purged
-
-Moderator:
-${message.author.tag}
-
-Type:
-${purgeType}
-
-Deleted:
-${deleteAmount}
-
-Channel:
-${message.channel}`
-        );
+    const logEmbed = successEmbed;
 
     /**
      * Dispatch moderation log
      */
     await logAction({
 
-        guild:
+        message,
+guild:
             message.guild,
 
         category:
@@ -419,6 +404,8 @@ module.exports = {
     aliases,
 
     description,
+
+    logsAction: true,
 
     execute
 };
