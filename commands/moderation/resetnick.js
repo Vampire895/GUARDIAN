@@ -218,35 +218,20 @@ ${target.user.username}`
     /**
      * Send success response
      */
-    await message.reply({ embeds: [createSuccessEmbed("Nickname reset successfully.")] });
+    
 
     /**
      * Moderation log embed
      */
-    const logEmbed =
-        createInfoEmbed(
-
-`🏷️ Nickname Reset
-
-User:
-${target.user.tag}
-
-Moderator:
-${message.author.tag}
-
-Previous Nickname:
-${oldNick}
-
-Reset To:
-${target.user.username}`
-        );
+    const logEmbed = successEmbed;
 
     /**
      * Dispatch moderation log
      */
     await logAction({
 
-        guild:
+        message,
+guild:
             message.guild,
 
         category:
@@ -263,6 +248,8 @@ module.exports = {
     aliases,
 
     description,
+
+    logsAction: true,
 
     execute
 };

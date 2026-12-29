@@ -243,32 +243,20 @@ ${message.author.tag}`
     /**
      * Send success response
      */
-    await message.reply({ embeds: [createSuccessEmbed("Warnings cleared successfully.")] });
+    
 
     /**
      * Moderation log embed
      */
-    const logEmbed =
-        createInfoEmbed(
-
-`⚠️ Warnings Cleared
-
-User:
-${target.user.tag}
-
-Removed:
-${removedCount}
-
-Moderator:
-${message.author.tag}`
-        );
+    const logEmbed = successEmbed;
 
     /**
      * Dispatch moderation log
      */
     await logAction({
 
-        guild:
+        message,
+guild:
             message.guild,
 
         category:
@@ -285,6 +273,8 @@ module.exports = {
     aliases,
 
     description,
+
+    logsAction: true,
 
     execute
 };

@@ -350,12 +350,15 @@ client.on("messageCreate", async (message) => {
 
     if (!command) return;
 
-    // Record command invocation
-    void logCommandUse({
-        message,
-        commandName,
-        category: command.category
-    });
+    // Commands with detailed action logs include command-use metadata there.
+    // Keep standalone command-use logging for commands without an action log.
+    if (!command.logsAction) {
+        void logCommandUse({
+            message,
+            commandName,
+            category: command.category
+        });
+    }
 
     try {
 

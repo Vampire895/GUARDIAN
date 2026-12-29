@@ -173,27 +173,19 @@ Locked Channels:
 ${lockedCount}`
             );
 
-        await message.reply({ embeds: [createSuccessEmbed("Channel lock completed successfully.")] });
+        
 
         /**
          * Log embed
          */
-        const logEmbed =
-            createInfoEmbed(
-
-`🔒 Server Lockdown
-
-Moderator:
-${message.author.tag}
-
-Locked Channels:
-${lockedCount}`
-            );
+        const logEmbed = successEmbed;
 
         /**
          * Dispatch moderation log
          */
         await logAction({
+
+            message,
 
             guild:
                 message.guild,
@@ -263,31 +255,21 @@ ${message.channel}`
     /**
      * Send success response
      */
-    await message.reply({
-        embeds: [createSuccessEmbed("Channel locked successfully.")]
-    });
+    
 
     /**
      * Moderation log embed
      */
-    const logEmbed =
-        createInfoEmbed(
-
-`🔒 Channel Locked
-
-Moderator:
-${message.author.tag}
-
-Channel:
-${message.channel}`
-        );
+    const logEmbed = successEmbed;
 
     /**
      * Dispatch moderation log
      */
     await logAction({
 
-        guild:
+            message,
+
+            guild:
             message.guild,
 
         category:
@@ -304,6 +286,8 @@ module.exports = {
     aliases,
 
     description,
+
+    logsAction: true,
 
     execute
 };

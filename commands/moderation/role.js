@@ -358,26 +358,13 @@ ${message.author.tag}`
      * Send success response
      */
 
-    await message.reply({ embeds: [createSuccessEmbed("Role action completed successfully.")] });
+    
 
     /**
      * Moderation log embed
      */
 
-    const logEmbed =
-        createInfoEmbed(
-
-`${action === "add" ? "✅ Role Added" : "❌ Role Removed"}
-
-User:
-${target.user.tag}
-
-Role:
-${role.name}
-
-Moderator:
-${message.author.tag}`
-        );
+    const logEmbed = successEmbed;
 
     /**
      * Dispatch moderation log
@@ -385,7 +372,8 @@ ${message.author.tag}`
 
     await logAction({
 
-        guild:
+        message,
+guild:
             message.guild,
 
         category:
@@ -402,6 +390,8 @@ module.exports = {
     aliases,
 
     description,
+
+    logsAction: true,
 
     execute
 };

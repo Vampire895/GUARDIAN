@@ -217,33 +217,20 @@ ${caseId}`
     /**
      * Send success response
      */
-    await message.reply({ embeds: [createSuccessEmbed("Kick completed successfully.")] });
+    
 
     /**
      * Moderation log embed
      */
-    const logEmbed =
-        createInfoEmbed(
-
-`👢 Member Kicked
-
-User: ${target.user.tag}
-
-Moderator: ${message.author.tag}
-
-Reason:
-${reason}
-
-Case ID:
-${caseId}`
-        );
+    const logEmbed = successEmbed;
 
     /**
      * Dispatch moderation log
      */
     await logAction({
 
-        guild:
+        message,
+guild:
             message.guild,
 
         category:
@@ -260,6 +247,8 @@ module.exports = {
     aliases,
 
     description,
+
+    logsAction: true,
 
     execute
 };

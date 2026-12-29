@@ -312,26 +312,13 @@ ${reason}`
      * Send success response
      */
 
-    await message.reply({ embeds: [createSuccessEmbed("Timeout applied successfully.")] });
+    
 
     /**
      * Logging embed
      */
 
-    const logEmbed =
-        createInfoEmbed(
-
-`🔨 Member Timed Out
-
-User: ${target.user.tag}
-
-Moderator: ${message.author.tag}
-
-Duration: ${durationStr}
-
-Reason:
-${reason}`
-        );
+    const logEmbed = successEmbed;
 
     /**
      * Dispatch moderation log
@@ -339,7 +326,8 @@ ${reason}`
 
     await logAction({
 
-        guild:
+        message,
+guild:
             message.guild,
 
         category:
@@ -350,8 +338,12 @@ ${reason}`
 }
 
 module.exports = {
+
     name,
     aliases,
     description,
+
+    logsAction: true,
+
     execute
 };
