@@ -175,26 +175,17 @@ Unlocked Channels:
 ${unlockedCount}`
             );
 
-        await message.reply({ embeds: [createSuccessEmbed("Channel unlock completed successfully.")] });
+        
 
         /**
          * Moderation log
          */
-        const logEmbed =
-            createInfoEmbed(
-
-`🔓 Server Unlock
-
-Moderator:
-${message.author.tag}
-
-Unlocked Channels:
-${unlockedCount}`
-            );
+        const logEmbed = successEmbed;
 
         await logAction({
 
-            guild:
+        message,
+guild:
                 message.guild,
 
             category:
@@ -270,24 +261,15 @@ ${message.channel}`
     /**
      * Moderation log embed
      */
-    const logEmbed =
-        createInfoEmbed(
-
-`🔓 Channel Unlocked
-
-Moderator:
-${message.author.tag}
-
-Channel:
-${message.channel}`
-        );
+    const logEmbed = successEmbed;
 
     /**
      * Dispatch moderation log
      */
     await logAction({
 
-        guild:
+        message,
+guild:
             message.guild,
 
         category:
@@ -304,6 +286,8 @@ module.exports = {
     aliases,
 
     description,
+
+    logsAction: true,
 
     execute
 };
