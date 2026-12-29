@@ -175,6 +175,11 @@ async function confirmAction({
                             disabledRows
                     });
 
+                    // Keep the confirmed state visible briefly, then remove the panel.
+                    setTimeout(() => {
+                        void panel.delete().catch(() => null);
+                    }, 1000);
+
                     return resolve(true);
                 }
 
