@@ -184,8 +184,9 @@ ${unlockedCount}`
 
         await logAction({
 
-        message,
-guild:
+            message,
+
+            guild:
                 message.guild,
 
             category:
@@ -253,10 +254,7 @@ ${message.channel}`
     /**
      * Send success response
      */
-    await message.reply({
-
-        embeds: [successEmbed]
-    });
+    
 
     /**
      * Moderation log embed
@@ -268,8 +266,9 @@ ${message.channel}`
      */
     await logAction({
 
-        message,
-guild:
+            message,
+
+            guild:
             message.guild,
 
         category:
