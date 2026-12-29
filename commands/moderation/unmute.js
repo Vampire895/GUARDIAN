@@ -162,23 +162,13 @@ ${message.author.tag}`
      * Send success response
      */
 
-    await message.reply({ embeds: [createSuccessEmbed("Timeout removed successfully.")] });
+    
 
     /**
      * Logging embed
      */
 
-    const logEmbed =
-        createInfoEmbed(
-
-`🔊 Member Unmuted
-
-User:
-${target.user.tag}
-
-Moderator:
-${message.author.tag}`
-        );
+    const logEmbed = successEmbed;
 
     /**
      * Dispatch moderation log
@@ -186,7 +176,8 @@ ${message.author.tag}`
 
     await logAction({
 
-        guild:
+        message,
+guild:
             message.guild,
 
         category:
@@ -197,8 +188,12 @@ ${message.author.tag}`
 }
 
 module.exports = {
+
     name,
     aliases,
     description,
+
+    logsAction: true,
+
     execute
 };
