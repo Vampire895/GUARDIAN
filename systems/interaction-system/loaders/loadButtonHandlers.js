@@ -1,3 +1,4 @@
+
 const fs = require("fs");
 const path = require("path");
 
@@ -34,10 +35,6 @@ function loadButtonHandlers() {
         buttonRegistry.set(
             handler.customId,
             handler.execute
-        );
-
-        console.log(
-            `[Button Handler Loaded] ${handler.customId}`
         );
     }
 }

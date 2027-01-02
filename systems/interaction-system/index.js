@@ -1,3 +1,4 @@
+
 /**
  * interaction-system/index.js
  * Registers centralized interaction handling.
@@ -11,16 +12,12 @@ const loadModalHandlers = require("./loaders/loadModalHandlers");
 
 module.exports = (client) => {
 
-    /**
-     * Load handlers
-     */
+    // Load all interaction handlers.
     loadButtonHandlers();
     loadSelectMenuHandlers();
     loadModalHandlers();
 
-    /**
-     * Interaction listener
-     */
+    // Centralized interaction listener.
     client.on("interactionCreate", async (interaction) => {
 
         if (interaction.isChatInputCommand()) return;
@@ -28,5 +25,4 @@ module.exports = (client) => {
         await interactionRouter(interaction);
     });
 
-    console.log("[Interaction System] Loaded.");
 };

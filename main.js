@@ -7,6 +7,14 @@ const {
 } = require("./systems/utility-system/afkManager");
 
 const {
+    handleCountingMessage
+} = require("./systems/utility-system/countingHandler");
+
+const {
+    addDeletedMessage
+} = require("./systems/utility-system/snipeManager");
+
+const {
     getPrefix
 } = require("./systems/guild-system/guildConfig");
 
@@ -178,6 +186,68 @@ client.once("clientReady", () => {
 
 /**
  * ----------------------
+ * SNIPE SYSTEM
+ * ----------------------
+ */
+
+// Capture individual deleted messages.
+// Includes user messages and messages from bots.
+client.on("messageDelete", (deletedMessage) => {
+
+    try {
+
+        // Ignore DMs.
+        if (!deletedMessage.guild) return;
+
+        // Ignore partial or unavailable messages.
+        if (deletedMessage.partial) return;
+
+        if (!deletedMessage.author) return;
+
+        const displayName =
+            deletedMessage.member?.displayName ||
+            deletedMessage.author.globalName ||
+            deletedMessage.author.username;
+
+        // Preserve accessible attachment URLs.
+        const attachments = [
+            ...deletedMessage.attachments.values()
+        ]
+            .map(attachment => attachment.url)
+            .filter(Boolean);
+
+        addDeletedMessage({
+            channelId: deletedMessage.channelId,
+
+            authorId: deletedMessage.author.id,
+
+            displayName,
+
+            content: deletedMessage.content || "",
+
+            attachments,
+
+            dedupeKey: deletedMessage.id,
+
+            source: "guardian"
+        });
+
+    } catch (error) {
+
+        console.error(
+            "[SNIPE CAPTURE ERROR]",
+            error
+        );
+
+    }
+
+});
+
+// Bulk-deleted messages are intentionally ignored.
+client.on("messageDeleteBulk", () => {});
+
+/**
+ * ----------------------
  * PREFIX COMMAND HANDLER
  * ----------------------
  */
@@ -186,6 +256,16 @@ client.on("messageCreate", async (message) => {
 
     // Ignore bots
     if (message.author.bot) return;
+
+    /**
+     * --------------------------------
+     * COUNTING SYSTEM
+     * --------------------------------
+     */
+
+    const handledByCounting = await handleCountingMessage(message);
+
+    if (handledByCounting) return;
 
     /**
      * --------------------------------

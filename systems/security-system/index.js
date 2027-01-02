@@ -22,6 +22,11 @@ const inviteFilter = require("./inviteFilter");
 const antiRaid = require("./antiRaid");
 const { getConfig } = require("./config");
 
+// COUNTING SYSTEM
+const {
+  getCountingConfig
+} = require("../utility-system/countingManager");
+
 module.exports = (client) => {
 
   // =========================
@@ -34,6 +39,16 @@ module.exports = (client) => {
 
       const config = await getConfig(message.guild.id);
       if (!config) return;
+
+      // EXCLUDE COUNTING CHANNEL FROM SECURITY MESSAGE CHECKS
+      const countingConfig = await getCountingConfig(message.guild.id);
+
+      if (
+        countingConfig &&
+        message.channel.id === countingConfig.channelId
+      ) {
+        return;
+      }
 
       if (config.ignoredChannels?.includes(message.channel.id)) return;
 
@@ -103,7 +118,6 @@ module.exports = (client) => {
 
         if (linkResult?.triggered) {
 
-          // Delete prohibited link message
           try {
             await message.delete();
           } catch (deleteError) {
@@ -113,7 +127,6 @@ module.exports = (client) => {
             );
           }
 
-          // Execute configured punishment
           await actionExecutor.execute({
             action: linkResult.action,
             userId: linkResult.userId,
@@ -141,7 +154,6 @@ module.exports = (client) => {
 
         if (inviteResult?.triggered) {
 
-          // Delete Discord invite message
           try {
             await message.delete();
           } catch (deleteError) {
@@ -151,7 +163,6 @@ module.exports = (client) => {
             );
           }
 
-          // Execute configured punishment
           await actionExecutor.execute({
             action: inviteResult.action,
             userId: inviteResult.userId,
@@ -204,18 +215,15 @@ module.exports = (client) => {
         console.error("[WELCOME ERROR]", err);
       }
 
-      
       // =========================
       // ANTI-BOT
       // =========================
       if (config.antiBot?.enabled && member.user.bot) {
         try {
-          // Get Aegis's own guild member and highest role.
           const aegisMember =
             member.guild.members.me ||
             await member.guild.members.fetch(client.user.id);
 
-          // Audit logs can take time to register.
           let entry = null;
 
           for (let attempt = 0; attempt < 4; attempt++) {
@@ -236,10 +244,8 @@ module.exports = (client) => {
             if (entry) break;
           }
 
-          // Do not punish if the inviter cannot be verified.
           if (!entry?.executor?.id) return;
 
-          // Fetch the human who added the bot.
           const executor = await member.guild.members.fetch(
             entry.executor.id
           );
@@ -254,10 +260,8 @@ module.exports = (client) => {
             aegisMember
           });
 
-          // Whitelisted or at/above Aegis: allow the bot.
           if (!botResult.triggered) return;
 
-          // Kick ONLY the newly added bot.
           if (member.kickable) {
             await member.kick(
               "Unauthorized bot added by a non-whitelisted member"
@@ -271,8 +275,9 @@ module.exports = (client) => {
         return;
       }
 
-
+      // =========================
       // ANTI-RAID
+      // =========================
       const result = antiRaid.evaluate(member, config.antiRaid);
 
       if (result.triggered) {

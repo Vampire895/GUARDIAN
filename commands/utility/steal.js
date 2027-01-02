@@ -1,500 +1,290 @@
+
 const {
-    EmbedBuilder
+    EmbedBuilder,
+    ActionRowBuilder,
+    ButtonBuilder,
+    ButtonStyle
 } = require("discord.js");
 
-const name =
-    "steal";
+const {
+    createStealSource
+} = require("../../systems/utility-system/stealSourceStore");
 
+const name = "steal";
 const aliases = [];
+const description = "Steal images, GIFs, emojis and stickers into this server.";
 
-const description =
-    "Steal a custom emoji or sticker into this server.";
+function extractEmoji(text) {
+    if (!text) return null;
 
+    const match = text.match(/<(a?):([a-zA-Z0-9_]+):(\d+)>/);
 
-/**
- * Extract custom emoji from text
- *
- * Supports:
- * <:name:id>
- * <a:name:id>
- */
-function extractEmoji(
-    text
-) {
+    if (!match) return null;
 
-    if (!text) {
-        return null;
-    }
-
-    const match =
-        text.match(
-            /<(a?):([a-zA-Z0-9_]+):(\d+)>/
-        );
-
-    if (!match) {
-        return null;
-    }
+    const animated = match[1] === "a";
 
     return {
-
-        id:
-            match[3],
-
-        name:
-            match[2],
-
-        animated:
-            match[1] === "a",
-
-        type:
-            "emoji"
+        url: `https://cdn.discordapp.com/emojis/${match[3]}.${animated ? "gif" : "png"}`,
+        name: match[2],
+        animated,
+        sourceType: "emoji"
     };
 }
 
+function extractStickerUrl(text) {
+    if (!text) return null;
 
-/**
- * Extract emoji from Discord CDN URL
- *
- * Supports:
- * /emojis/ID.png
- * /emojis/ID.gif
- * /emojis/ID.webp
- */
-function extractEmojiUrl(
-    text
-) {
+    const match = text.match(
+        /https?:\/\/(?:cdn\.discordapp\.com|media\.discordapp\.net)\/stickers\/(\d+)\.(png|gif|webp)(?:\?[^\s]*)?/i
+    );
 
-    if (!text) {
-        return null;
-    }
-
-    const match =
-        text.match(
-            /https?:\/\/(?:cdn\.discordapp\.com|media\.discordapp\.net)\/emojis\/(\d+)\.(gif|png|webp)(?:\?[^\s]*)?/i
-        );
-
-    if (!match) {
-        return null;
-    }
+    if (!match) return null;
 
     return {
-
-        id:
-            match[1],
-
-        name:
-            `stolen_${match[1]}`,
-
-        animated:
-            match[2].toLowerCase() === "gif",
-
-        type:
-            "emoji"
+        url: match[0],
+        name: `stolen_${match[1]}`,
+        animated: match[2].toLowerCase() === "gif",
+        sourceType: "sticker"
     };
 }
 
+function extractImageUrl(text) {
+    if (!text) return null;
 
-/**
- * Extract sticker from Discord CDN URL
- *
- * Supports:
- * /stickers/ID.png
- * /stickers/ID.gif
- * /stickers/ID.webp
- * /stickers/ID.json
- */
-function extractStickerUrl(
-    text
-) {
+    const match = text.match(/https?:\/\/[^\s<>]+/i);
 
-    if (!text) {
-        return null;
-    }
+    if (!match) return null;
 
-    const match =
-        text.match(
-            /https?:\/\/(?:cdn\.discordapp\.com|media\.discordapp\.net)\/stickers\/(\d+)\.(png|gif|webp|json)(?:\?[^\s]*)?/i
-        );
-
-    if (!match) {
-        return null;
-    }
-
-    const extension =
-        match[2].toLowerCase();
+    const url = match[0].replace(/[),.!?]+$/, "");
 
     return {
-
-        id:
-            match[1],
-
-        name:
-            `stolen_${match[1]}`,
-
-        url:
-            text,
-
-        format:
-            extension,
-
-        type:
-            "sticker"
+        url,
+        name: "image",
+        animated: /\.gif(?:$|\?)/i.test(url),
+        sourceType: "image"
     };
 }
 
+/**
+ * Detect image attachments.
+ */
+function getAttachmentSource(message) {
+    const attachment = message.attachments.find(file => {
+        const type = file.contentType || "";
+        const filename = file.name || "";
+
+        return (
+            type.startsWith("image/") ||
+            /\.(png|jpe?g|webp|gif|avif)$/i.test(filename)
+        );
+    });
+
+    if (!attachment) return null;
+
+    return {
+        url: attachment.url,
+        name: "attachment",
+        animated: /\.gif$/i.test(attachment.name || ""),
+        sourceType: "attachment"
+    };
+}
 
 /**
- * Get emoji/sticker from
- * the replied message.
+ * Detect image media inside Discord embeds.
+ *
+ * GIF picker messages can expose media through
+ * image, thumbnail or video embed properties.
  */
-function getReplyExpression(
-    message
-) {
+function getEmbedSource(message) {
+    for (const embed of message.embeds.values()) {
+        const candidates = [
+            embed.image?.url,
+            embed.image?.proxyURL,
+            embed.thumbnail?.url,
+            embed.thumbnail?.proxyURL
+        ];
 
-    const replied =
-        message.reference?.messageId;
+        for (const candidate of candidates) {
+            if (!candidate) continue;
 
-    if (!replied) {
-        return null;
+            return {
+                url: candidate,
+                name: "embedded_image",
+                animated: /\.gif(?:$|\?)/i.test(candidate),
+                sourceType: "embed"
+            };
+        }
+
+        // Only accept video URLs that are actually GIF files.
+        // MP4/WebM needs a separate video-to-image conversion pipeline.
+        const videoUrl = embed.video?.url;
+
+        if (videoUrl && /\.gif(?:$|\?)/i.test(videoUrl)) {
+            return {
+                url: videoUrl,
+                name: "embedded_gif",
+                animated: true,
+                sourceType: "embed"
+            };
+        }
     }
-
-    const referencedMessage =
-        message.channel.messages.cache.get(
-            replied
-        );
-
-    if (!referencedMessage) {
-        return null;
-    }
-
-
-    /**
-     * Custom emoji in message content
-     */
-    const emoji =
-        extractEmoji(
-            referencedMessage.content
-        );
-
-    if (emoji) {
-        return emoji;
-    }
-
-
-    /**
-     * Sticker
-     */
-    const sticker =
-        referencedMessage.stickers.first();
-
-    if (sticker) {
-
-        return {
-
-            id:
-                sticker.id,
-
-            name:
-                sticker.name,
-
-            url:
-                sticker.url,
-
-            format:
-                sticker.format,
-
-            type:
-                "sticker"
-        };
-    }
-
 
     return null;
 }
 
+/**
+ * Detect Discord stickers.
+ */
+function getStickerSource(message) {
+    const sticker = message.stickers.first();
+
+    if (!sticker) return null;
+
+    return {
+        url: sticker.url,
+        name: sticker.name || "sticker",
+        animated: sticker.format === 2 || sticker.format === 4,
+        sourceType: "sticker"
+    };
+}
 
 /**
- * Execute command
+ * Detect media from any message.
  */
-async function execute(
-    message,
-    args
-) {
+function getMessageSource(message) {
+    return (
+        extractEmoji(message.content) ||
+        getStickerSource(message) ||
+        getAttachmentSource(message) ||
+        getEmbedSource(message) ||
+        extractStickerUrl(message.content) ||
+        extractImageUrl(message.content)
+    );
+}
 
-    /**
-     * Permission check
-     */
+/**
+ * Detect media from a replied message.
+ */
+async function getReplySource(message) {
+    const messageId = message.reference?.messageId;
+
+    if (!messageId) return null;
+
+    try {
+        const repliedMessage = await message.channel.messages.fetch(messageId);
+
+        return getMessageSource(repliedMessage);
+    } catch (error) {
+        console.error("[STEAL REPLY FETCH ERROR]", error);
+        return null;
+    }
+}
+
+async function execute(message, args) {
     if (
-        !message.member.permissions.has(
-            "ManageGuildExpressions"
+        !message.guild ||
+        !message.member.permissions.has("ManageGuildExpressions")
+    ) {
+        return message.reply({
+            embeds: [
+                new EmbedBuilder()
+                    .setTitle("🔒 Permission Denied")
+                    .setDescription(
+                        "You need **Manage Expressions** permission to use `.steal`."
+                    )
+            ]
+        });
+    }
+
+    const input = args.join(" ").trim();
+
+    let source =
+        extractEmoji(input) ||
+        extractStickerUrl(input) ||
+        extractImageUrl(input);
+
+    // Media attached to the command message.
+    if (!source) {
+        source = getMessageSource(message);
+    }
+
+    // Media from the replied message.
+    if (!source) {
+        source = await getReplySource(message);
+    }
+
+    if (!source) {
+        return message.reply({
+            embeds: [
+                new EmbedBuilder()
+                    .setTitle("❌ Nothing to Steal")
+                    .setDescription(
+                        [
+                            "I couldn't detect an image or GIF.",
+                            "",
+                            "**Try this:**",
+                            "1. Send a GIF or image.",
+                            "2. Reply directly to that message with `.steal`.",
+                            "",
+                            "You can also attach an image to `.steal` or provide a direct image URL."
+                        ].join("\n")
+                    )
+            ]
+        });
+    }
+
+    let token;
+
+    try {
+        token = createStealSource({
+            url: source.url,
+            name: source.name,
+            animated: source.animated,
+            sourceType: source.sourceType
+        });
+    } catch (error) {
+        console.error("[STEAL SOURCE ERROR]", error);
+
+        return message.reply(
+            "❌ I couldn't prepare this source. Please try again."
+        );
+    }
+
+    const embed = new EmbedBuilder()
+        .setTitle("🛠️ Media Detected")
+        .setDescription(
+            [
+                `**Source:** ${source.sourceType}`,
+                `**Animation hint:** ${source.animated ? "✨ Animated" : "Static / Unknown"}`,
+                "",
+                "Choose how you want to add it:"
+            ].join("\n")
         )
-    ) {
-
-        return message.reply({
-
-            embeds: [
-
-                new EmbedBuilder()
-
-                    .setTitle(
-                        "🔒 Permission Denied"
-                    )
-
-                    .setDescription(
-                        "You need the **Manage Expressions** permission to use `.steal`."
-                    )
-
-            ]
-
-        });
-    }
-
-
-    /**
-     * Find expression
-     *
-     * Priority:
-     * 1. Command argument
-     * 2. Replied message
-     */
-    const input =
-        args.join(" ").trim();
-
-    let expression =
-        extractEmoji(
-            input
-        );
-
-
-    /**
-     * Direct emoji URL
-     */
-    if (!expression) {
-
-        expression =
-            extractEmojiUrl(
-                input
-            );
-    }
-
-
-    /**
-     * Direct sticker URL
-     */
-    if (!expression) {
-
-        expression =
-            extractStickerUrl(
-                input
-            );
-    }
-
-
-    /**
-     * Reply detection
-     */
-    if (!expression) {
-
-        expression =
-            getReplyExpression(
-                message
-            );
-    }
-
-
-    /**
-     * Nothing detected
-     */
-    if (!expression) {
-
-        return message.reply({
-
-            embeds: [
-
-                new EmbedBuilder()
-
-                    .setTitle(
-                        "❌ Nothing to Steal"
-                    )
-
-                    .setDescription(
-
-`Send a custom emoji with the command:
-
-\`.steal <:emoji:ID>\`
-
-or send its Discord CDN URL.
-
-You can also **reply to a custom emoji/sticker** with:
-
-\`.steal\``
-
-                    )
-
-            ]
-
-        });
-    }
-
-
-    /**
-     * Expression type
-     */
-    const typeText =
-        expression.type === "emoji"
-
-            ? "😀 Custom Emoji"
-
-            : "🖼️ Sticker";
-
-
-    /**
-     * Format text
-     */
-    let formatText =
-        "Static";
-
-
-    if (
-        expression.type === "emoji"
-    ) {
-
-        formatText =
-            expression.animated
-                ? "✨ Animated"
-                : "Static";
-
-    } else {
-
-        formatText =
-            expression.format === 2 ||
-            expression.format === "gif" ||
-            expression.format === "apng"
-
-                ? "✨ Animated"
-
-                : "Static";
-    }
-
-
-    /**
-     * Preview embed
-     */
-    const embed =
-        new EmbedBuilder()
-
-            .setTitle(
-                "🛠️ Expression Detected"
-            )
-
-            .setDescription(
-
-`Guardian detected the following expression:
-
-**Name:** \`${expression.name}\`
-
-**Type:** ${typeText}
-
-**Format:** ${formatText}
-
-Choose how you want to add it to this server.`
-
-            );
-
-
-    /**
-     * Actual expression preview
-     */
-    if (
-        expression.type === "emoji"
-    ) {
-
-        const extension =
-            expression.animated
-                ? "gif"
-                : "png";
-
-        const emojiUrl =
-            `https://cdn.discordapp.com/emojis/${expression.id}.${extension}?size=256&quality=lossless`;
-
-        embed.setImage(
-            emojiUrl
-        );
-
-    } else if (
-        expression.type === "sticker"
-    ) {
-
-        embed.setImage(
-            expression.url
-        );
-    }
-
-
-    /**
-     * Temporary preview buttons
-     */
-    const row = {
-
-        type: 1,
-
-        components: [
-
-            {
-
-                type: 2,
-
-                style: 1,
-
-                custom_id:
-                    `utility:steal:emoji:${expression.id}:${expression.animated ? "animated" : "static"}`,
-
-                label:
-                    "😀 Steal as Emoji"
-
-            },
-
-            {
-
-                type: 2,
-
-                style: 2,
-
-                custom_id:
-                    `utility:steal:sticker:${expression.id}:${expression.format || "unknown"}`,
-
-                label:
-                    "🖼️ Steal as Sticker"
-
-            }
-
-        ]
-
-    };
-
+        .setColor(0x5865F2);
+
+    embed.setImage(source.url);
+
+    const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId(`utility:steal:emoji:${token}`)
+            .setLabel("😀 Steal as Emoji")
+            .setStyle(ButtonStyle.Primary),
+
+        new ButtonBuilder()
+            .setCustomId(`utility:steal:sticker:${token}`)
+            .setLabel("🖼️ Steal as Sticker")
+            .setStyle(ButtonStyle.Secondary)
+    );
 
     return message.reply({
-
-        embeds: [
-            embed
-        ],
-
-        components: [
-            row
-        ]
-
+        embeds: [embed],
+        components: [row]
     });
 }
 
-
 module.exports = {
-
     name,
-
     aliases,
-
     description,
-
     execute
-
 };

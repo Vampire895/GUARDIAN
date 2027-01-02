@@ -1,3 +1,4 @@
+
 const fs = require("fs");
 const path = require("path");
 
@@ -34,10 +35,6 @@ function loadSelectMenuHandlers() {
         selectMenuRegistry.set(
             handler.customId,
             handler.execute
-        );
-
-        console.log(
-            `[Select Menu Handler Loaded] ${handler.customId}`
         );
     }
 }
